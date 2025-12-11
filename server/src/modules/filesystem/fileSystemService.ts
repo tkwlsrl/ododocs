@@ -522,21 +522,12 @@ export class FileSystemService {
 
         // Delete from S3
         if (file.type === 'file' && file.currentRevisionId) {
-            // Delete all versions from S3
+            // Delete all versions from S3 by deleting the entire folder
             try {
-                // For documents and general files, we store them at standardized paths
-                const storageKeyV1 = `workspaces/${file.workspaceId}/files/${file.id}/v1`;
-                const latestKey = `workspaces/${file.workspaceId}/files/${file.id}/latest`;
-
-                await Promise.all([
-                    this.storageService.deleteObject(storageKeyV1).catch(() => { }), // Ignore if doesn't exist
-                    this.storageService.deleteObject(latestKey).catch(() => { }),
-                ]);
-
-                // TODO: For files with multiple versions, we should list all objects with prefix
-                // and delete them all. For now, we only delete v1 and latest.
+                const prefix = `workspaces/${file.workspaceId}/files/${file.id}/`;
+                await this.storageService.deleteFolder(prefix);
             } catch (error) {
-                console.error('Failed to delete S3 objects:', error);
+                console.error(`Failed to delete S3 folder for file ${fileId}:`, error);
                 // Continue with DB deletion even if S3 deletion fails
             }
         }
